@@ -12,7 +12,7 @@ permissions:
   pull-requests: write
 
 env:
-  PYTHON_VERSION: "3.9"
+  PYTHON_VERSION: "3.12"
 
 jobs:
   pr-info:
@@ -34,7 +34,10 @@ jobs:
             ms/homeserver/**/*.py
 
       - name: Comment PR with changes
-        if: steps.changed-files.outputs.any_changed == 'true'
+        if: >-
+          steps.changed-files.outputs.any_changed == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/github-script@v9
         with:
           script: |
@@ -108,7 +111,10 @@ jobs:
         working-directory: ./ms/homeserver
 
       - name: Comment PR with test results
-        if: always()
+        if: >-
+          always() &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/github-script@v9
         with:
           script: |
@@ -157,6 +163,9 @@ jobs:
         working-directory: ./ms/homeserver
 
       - name: Comment on PR with size info
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/github-script@v9
         with:
           script: |

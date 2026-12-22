@@ -113,6 +113,7 @@ Comprehensive system information role that automatically gathers and displays sy
           OS: {{ ansible_distribution }} {{ ansible_distribution_version }}
           Python: {{ python_version.stdout }}
         dest: "/tmp/{{ ansible_hostname }}_info.txt"
+        mode: "0600"
       delegate_to: localhost
 ```
 
