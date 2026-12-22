@@ -17,6 +17,7 @@
       ansible.builtin.template:
         src: system_report.j2
         dest: "/tmp/{{ ansible_hostname }}_report.txt"
+        mode: "0600"
       delegate_to: localhost
       vars:
         report_timestamp: "{{ ansible_date_time.iso8601 }}"
