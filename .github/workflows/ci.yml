@@ -44,9 +44,13 @@ jobs:
           yamllint .
         working-directory: ./ms/homeserver
 
+      - name: Install collection dependencies
+        uses: ./.github/actions/galaxy
+
       - name: Run Ansible Lint
         run: |
-          ansible-lint .
+          ansible-galaxy collection install --offline . --force
+          ansible-lint --offline .
         working-directory: ./ms/homeserver
 
   test:
@@ -95,9 +99,7 @@ jobs:
           pip install "ansible-core${{ matrix.ansible-version }}"
 
       - name: Install collection dependencies
-        run: |
-          ansible-galaxy collection install ansible.posix community.general
-        working-directory: ./ms/homeserver
+        uses: ./.github/actions/galaxy
 
       - name: Build collection
         run: |
@@ -106,7 +108,7 @@ jobs:
 
       - name: Install collection
         run: |
-          ansible-galaxy collection install ./*.tar.gz --force
+          ansible-galaxy collection install ./*.tar.gz --force --offline
         working-directory: ./ms/homeserver
 
       - name: Run integration tests

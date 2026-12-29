@@ -1,0 +1,39 @@
+---
+name: Prepare Galaxy dependencies
+description: Install pinned collection archives offline, fetching them only on a cache miss
+inputs:
+  from-nightly:
+    description: Use the archives prepared by this nightly run
+    default: 'false'
+outputs:
+  outage:
+    description: Both Galaxy and GitHub had transient failures
+    value: ${{ steps.fetch.outputs.outage }}
+runs:
+  using: composite
+  steps:
+    # Only portable source archives, never a venv, installed tree or ms.homeserver.
+    - uses: actions/cache@v5
+      if: inputs.from-nightly != 'true'
+      id: archives
+      with:
+        path: ${{ runner.temp }}/galaxy/*.tar.gz
+        key: galaxy-src-v2-${{ hashFiles('.github/actions/galaxy/requirements.yml', '.github/actions/galaxy/fetch.py', 'ms/homeserver/galaxy.yml') }}
+
+    - name: Fetch pinned archives
+      id: fetch
+      if: inputs.from-nightly != 'true' && steps.archives.outputs.cache-hit != 'true'
+      shell: bash
+      run: python "$GITHUB_ACTION_PATH/fetch.py"
+
+    - uses: actions/download-artifact@v8
+      if: inputs.from-nightly == 'true'
+      with:
+        name: galaxy-dependencies
+        path: ${{ runner.temp }}/galaxy
+
+    - name: Install archives and check the exact pins
+      shell: bash
+      run: |
+        ansible-galaxy collection install --offline "$RUNNER_TEMP"/galaxy/*.tar.gz
+        ansible-galaxy collection install --offline -r "$GITHUB_ACTION_PATH/requirements.yml"

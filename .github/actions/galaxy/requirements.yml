@@ -1,0 +1,7 @@
+---
+# CI only. Both releases support the oldest matrix entry (ansible-core 2.15).
+collections:
+  - name: ansible.posix
+    version: "2.1.0"
+  - name: community.general
+    version: "10.7.0"

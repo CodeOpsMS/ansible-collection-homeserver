@@ -45,7 +45,7 @@ yamllint:
 # Run linting
 lint:
 	@echo "Running ansible-lint..."
-	ansible-lint .
+	ansible-lint $(ANSIBLE_LINT_FLAGS) .
 
 # Check YAML syntax
 check-syntax: install
@@ -66,7 +66,7 @@ test: install
 # Install collection locally
 install: build
 	@echo "Installing collection locally..."
-	ansible-galaxy collection install $(ARCHIVE) --force
+	ansible-galaxy collection install $(ARCHIVE) --force $(GALAXY_INSTALL_FLAGS)
 
 # Clean build artifacts
 clean:

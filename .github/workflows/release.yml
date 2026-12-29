@@ -18,6 +18,8 @@ on:
         default: false
 
 env:
+  GALAXY_INSTALL_FLAGS: --offline
+  ANSIBLE_LINT_FLAGS: --offline
   COLLECTION_NAMESPACE: ms
   COLLECTION_NAME: homeserver
   PYTHON_VERSION: "3.9"
@@ -78,9 +80,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install ansible-core ansible-lint
 
+      - name: Install collection dependencies
+        uses: ./.github/actions/galaxy
+
       - name: Run full test suite
         run: |
-          make all
+          make install all
         working-directory: ./ms/homeserver
 
       - name: Build collection
@@ -90,7 +95,7 @@ jobs:
 
       - name: Test installation
         run: |
-          ansible-galaxy collection install *.tar.gz --force
+          ansible-galaxy collection install ./*.tar.gz --force --offline
           ansible-doc ms.homeserver.info
         working-directory: ./ms/homeserver
 
@@ -192,7 +197,7 @@ jobs:
           sleep 30  # Wait for Galaxy to process
           VERSION="${{ needs.validate-release.outputs.version }}"
           # Try to install the published version
-          ansible-galaxy collection install ${{ env.COLLECTION_NAMESPACE }}.${{ env.COLLECTION_NAME }}:$VERSION --force
+          bash .github/actions/galaxy/retry.sh install "$COLLECTION_NAMESPACE.$COLLECTION_NAME:$VERSION" --force
 
   notify-success:
     name: Notify Release Success
