@@ -12,6 +12,7 @@ permissions:
   pull-requests: write
 
 env:
+  GALAXY_INSTALL_FLAGS: --offline
   PYTHON_VERSION: "3.12"
 
 jobs:
@@ -76,9 +77,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install ansible-lint yamllint ansible-core
 
+      - name: Install collection dependencies
+        uses: ./.github/actions/galaxy
+
       - name: Run Ansible Lint on changed files
         run: |
-          ansible-lint .
+          ansible-galaxy collection install --offline . --force
+          ansible-lint --offline .
         working-directory: ./ms/homeserver
 
   test-pr:
@@ -100,11 +105,10 @@ jobs:
           pip install ansible-core
 
       - name: Install collection dependencies
-        run: |
-          ansible-galaxy collection install ansible.posix community.general
-        working-directory: ./ms/homeserver
+        uses: ./.github/actions/galaxy
 
       - name: Build and test collection
+        id: tests
         run: |
           make build
           make test
@@ -112,24 +116,21 @@ jobs:
 
       - name: Comment PR with test results
         if: >-
-          always() &&
+          !cancelled() &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/github-script@v9
         with:
           script: |
-            const success = '${{ job.status }}' === 'success';
-            const emoji = success ? '✅' : '❌';
-            const status = success ? 'passed' : 'failed';
-            
-            const body = `## ${emoji} Test Results
-            
-            Collection tests have **${status}**.
-            
-            ${success ? 'All tests passed successfully! 🎉' : 'Some tests failed. Please check the logs for details.'}
-            
-            **Workflow:** [View Details](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})`;
-            
+            const status = '${{ steps.tests.outcome }}';
+            const result = {
+              success: '✅ Collection build and tests passed.',
+              failure: '❌ Collection build or tests failed.',
+              cancelled: 'Collection checks were cancelled.',
+              skipped: 'Collection tests did not start. Check the setup and dependency steps.'
+            }[status];
+            const body = `## Test Results\n\n${result}\n\n[View workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})`;
+
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
